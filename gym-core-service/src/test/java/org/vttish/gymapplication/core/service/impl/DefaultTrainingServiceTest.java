@@ -17,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.vttish.gymapplication.core.actuator.metrics.GymMetrics;
 import org.vttish.gymapplication.core.dto.trainee.GetTraineeTrainingsRequestDto;
 import org.vttish.gymapplication.core.dto.trainer.GetTrainerTrainingsRequestDto;
@@ -25,6 +26,7 @@ import org.vttish.gymapplication.core.dto.training.TraineeTrainingItemResponseDt
 import org.vttish.gymapplication.core.dto.training.TrainerTrainingItemResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingDetailsResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingTypeResponseDto;
+import org.vttish.gymapplication.core.dto.training.UpdateTrainingRequestDto;
 import org.vttish.gymapplication.core.entity.Trainee;
 import org.vttish.gymapplication.core.entity.Trainer;
 import org.vttish.gymapplication.core.entity.Training;
@@ -139,7 +141,6 @@ class DefaultTrainingServiceTest {
 
   @Test
   void getDetails_ShouldReturnMappedDto_WhenCallerIsTrainer() {
-    UUID trainingId = UUID.randomUUID();
     String trainerUsername = "trainer.username";
     String traineeUsername = "trainee.username";
 
@@ -153,6 +154,7 @@ class DefaultTrainingServiceTest {
     Trainee trainee = new Trainee();
     trainee.setUser(traineeUser);
 
+    UUID trainingId = UUID.randomUUID();
     Training training = new Training();
     training.setTrainer(trainer);
     training.setTrainee(trainee);
@@ -171,7 +173,6 @@ class DefaultTrainingServiceTest {
 
   @Test
   void getDetails_ShouldReturnMappedDto_WhenCallerIsTrainee() {
-    UUID trainingId = UUID.randomUUID();
     String trainerUsername = "trainer.username";
     String traineeUsername = "trainee.username";
 
@@ -185,6 +186,7 @@ class DefaultTrainingServiceTest {
     Trainee trainee = new Trainee();
     trainee.setUser(traineeUser);
 
+    UUID trainingId = UUID.randomUUID();
     Training training = new Training();
     training.setTrainer(trainer);
     training.setTrainee(trainee);
@@ -216,10 +218,8 @@ class DefaultTrainingServiceTest {
 
   @Test
   void getDetails_ShouldThrowException_WhenCallerIsNotTrainerOrTrainee() {
-    UUID trainingId = UUID.randomUUID();
     String trainerUsername = "trainer.username";
     String traineeUsername = "trainee.username";
-    String otherUsername = "other.user";
 
     User trainerUser = new User();
     trainerUser.setUsername(trainerUsername);
@@ -235,6 +235,9 @@ class DefaultTrainingServiceTest {
     training.setTrainer(trainer);
     training.setTrainee(trainee);
 
+    UUID trainingId = UUID.randomUUID();
+    String otherUsername = "other.user";
+
     when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
 
     assertThrows(
@@ -244,8 +247,188 @@ class DefaultTrainingServiceTest {
   }
 
   @Test
-  void delete_ShouldDeleteTrainingAndPublishEvent_WhenValidRequest() {
+  void update_ShouldUpdateNameAndReturnMappedDto_WhenCallerIsTrainer() {
+    String trainerUsername = "trainer.username";
+    User trainerUser = new User();
+    trainerUser.setUsername(trainerUsername);
+    Trainer trainer = new Trainer();
+    trainer.setUser(trainerUser);
+
+    String traineeUsername = "trainee.username";
+    User traineeUser = new User();
+    traineeUser.setUsername(traineeUsername);
+    Trainee trainee = new Trainee();
+    trainee.setUser(traineeUser);
+
+    Training training = new Training();
+    training.setName("Old Workout");
+    training.setTrainer(trainer);
+    training.setTrainee(trainee);
+
     UUID trainingId = UUID.randomUUID();
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
+
+    TrainingDetailsResponseDto responseDto = mock(TrainingDetailsResponseDto.class);
+    when(trainingMapper.toTrainingDetailsResponseDto(training)).thenReturn(responseDto);
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto("Updated Workout");
+    TrainingDetailsResponseDto result =
+        trainingService.update(trainingId, request, trainerUsername);
+
+    assertEquals("Updated Workout", training.getName());
+    assertEquals(responseDto, result);
+    verify(trainingRepository).findById(trainingId);
+    verify(trainingMapper).toTrainingDetailsResponseDto(training);
+  }
+
+  @Test
+  void update_ShouldUpdateNameAndReturnMappedDto_WhenCallerIsTrainee() {
+    String trainerUsername = "trainer.username";
+    User trainerUser = new User();
+    trainerUser.setUsername(trainerUsername);
+    Trainer trainer = new Trainer();
+    trainer.setUser(trainerUser);
+
+    String traineeUsername = "trainee.username";
+    User traineeUser = new User();
+    traineeUser.setUsername(traineeUsername);
+    Trainee trainee = new Trainee();
+    trainee.setUser(traineeUser);
+
+    Training training = new Training();
+    training.setName("Old Workout");
+    training.setTrainer(trainer);
+    training.setTrainee(trainee);
+
+    UUID trainingId = UUID.randomUUID();
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
+
+    TrainingDetailsResponseDto responseDto = mock(TrainingDetailsResponseDto.class);
+    when(trainingMapper.toTrainingDetailsResponseDto(training)).thenReturn(responseDto);
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto("Updated Workout");
+    TrainingDetailsResponseDto result =
+        trainingService.update(trainingId, request, traineeUsername);
+
+    assertEquals("Updated Workout", training.getName());
+    assertEquals(responseDto, result);
+    verify(trainingRepository).findById(trainingId);
+    verify(trainingMapper).toTrainingDetailsResponseDto(training);
+  }
+
+  @Test
+  void update_ShouldNotUpdateName_WhenNameIsNull() {
+    String trainerUsername = "trainer.username";
+    User trainerUser = new User();
+    trainerUser.setUsername(trainerUsername);
+    Trainer trainer = new Trainer();
+    trainer.setUser(trainerUser);
+
+    String traineeUsername = "trainee.username";
+    User traineeUser = new User();
+    traineeUser.setUsername(traineeUsername);
+    Trainee trainee = new Trainee();
+    trainee.setUser(traineeUser);
+
+    Training training = new Training();
+    training.setName("Original Workout");
+    training.setTrainer(trainer);
+    training.setTrainee(trainee);
+
+    UUID trainingId = UUID.randomUUID();
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
+
+    TrainingDetailsResponseDto responseDto = mock(TrainingDetailsResponseDto.class);
+    when(trainingMapper.toTrainingDetailsResponseDto(training)).thenReturn(responseDto);
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto(null);
+    TrainingDetailsResponseDto result =
+        trainingService.update(trainingId, request, trainerUsername);
+
+    assertEquals("Original Workout", training.getName());
+    assertEquals(responseDto, result);
+  }
+
+  @Test
+  void update_ShouldNotUpdateName_WhenNameIsBlank() {
+    String trainerUsername = "trainer.username";
+    User trainerUser = new User();
+    trainerUser.setUsername(trainerUsername);
+    Trainer trainer = new Trainer();
+    trainer.setUser(trainerUser);
+
+    String traineeUsername = "trainee.username";
+    User traineeUser = new User();
+    traineeUser.setUsername(traineeUsername);
+    Trainee trainee = new Trainee();
+    trainee.setUser(traineeUser);
+
+    Training training = new Training();
+    training.setName("Original Workout");
+    training.setTrainer(trainer);
+    training.setTrainee(trainee);
+
+    UUID trainingId = UUID.randomUUID();
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
+
+    TrainingDetailsResponseDto responseDto = mock(TrainingDetailsResponseDto.class);
+    when(trainingMapper.toTrainingDetailsResponseDto(training)).thenReturn(responseDto);
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto("   ");
+    TrainingDetailsResponseDto result =
+        trainingService.update(trainingId, request, trainerUsername);
+
+    assertEquals("Original Workout", training.getName());
+    assertEquals(responseDto, result);
+  }
+
+  @Test
+  void update_ShouldThrowException_WhenTrainingNotFound() {
+    UUID trainingId = UUID.randomUUID();
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.empty());
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto("Workout");
+    String username = "any.user";
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> trainingService.update(trainingId, request, username)
+    );
+  }
+
+  @Test
+  void update_ShouldThrowException_WhenCallerIsNotTrainerOrTrainee() {
+    String trainerUsername = "trainer.username";
+    User trainerUser = new User();
+    trainerUser.setUsername(trainerUsername);
+    Trainer trainer = new Trainer();
+    trainer.setUser(trainerUser);
+
+    String traineeUsername = "trainee.username";
+    User traineeUser = new User();
+    traineeUser.setUsername(traineeUsername);
+    Trainee trainee = new Trainee();
+    trainee.setUser(traineeUser);
+
+    Training training = new Training();
+    UUID trainingId = UUID.randomUUID();
+    ReflectionTestUtils.setField(training, "id", trainingId);
+    training.setTrainer(trainer);
+    training.setTrainee(trainee);
+
+    when(trainingRepository.findById(trainingId)).thenReturn(Optional.of(training));
+
+    UpdateTrainingRequestDto request = new UpdateTrainingRequestDto("Workout");
+    String otherUsername = "other.user";
+
+    assertThrows(
+        ResourceNotFoundException.class,
+        () -> trainingService.update(trainingId, request, otherUsername)
+    );
+  }
+
+  @Test
+  void delete_ShouldDeleteTrainingAndPublishEvent_WhenValidRequest() {
     String trainerUsername = "trainer.username";
 
     User user = new User();
@@ -254,6 +437,7 @@ class DefaultTrainingServiceTest {
     Trainer trainer = new Trainer();
     trainer.setUser(user);
 
+    UUID trainingId = UUID.randomUUID();
     Training training = new Training();
     training.setTrainer(trainer);
 
@@ -280,14 +464,14 @@ class DefaultTrainingServiceTest {
 
   @Test
   void delete_ShouldThrowException_WhenTrainerUsernameDoesNotMatch() {
-    UUID trainingId = UUID.randomUUID();
-    String trainerUsername = "trainer.username";
-
     User user = new User();
     user.setUsername("other.trainer");
 
     Trainer trainer = new Trainer();
     trainer.setUser(user);
+
+    UUID trainingId = UUID.randomUUID();
+    String trainerUsername = "trainer.username";
 
     Training training = new Training();
     training.setTrainer(trainer);

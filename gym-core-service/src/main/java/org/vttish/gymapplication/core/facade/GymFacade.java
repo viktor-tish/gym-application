@@ -24,6 +24,7 @@ import org.vttish.gymapplication.core.dto.training.TraineeTrainingItemResponseDt
 import org.vttish.gymapplication.core.dto.training.TrainerTrainingItemResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingDetailsResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingTypeResponseDto;
+import org.vttish.gymapplication.core.dto.training.UpdateTrainingRequestDto;
 
 public interface GymFacade {
 
@@ -63,6 +64,12 @@ public interface GymFacade {
   TrainingDetailsResponseDto createTraining(CreateTrainingRequestDto request);
 
   TrainingDetailsResponseDto getDetails(UUID id, String username);
+
+  TrainingDetailsResponseDto updateTraining(
+      UUID id,
+      UpdateTrainingRequestDto request,
+      String username
+  );
 
   void deleteTraining(UUID id, String trainerUsername);
 
