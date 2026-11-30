@@ -13,7 +13,7 @@ Additionally, the system calculates and provides weekly training duration statis
 All service API endpoints are routed and aggregated through `gym-api-gateway`, which serves as the single entry 
 point for external clients and exposes unified Swagger/OpenAPI documentation.
 
-- **Swagger UI:** `http://<gateway-host>:<port>/swagger-ui.html`
+- **Swagger UI:** `http://<gateway-host>:<port>/swagger-ui/index.html`
 - **OpenAPI Spec (JSON):** `http://<gateway-host>:<port>/v3/api-docs` 
 - **Routing:** External requests hit `gym-api-gateway`, which handles authentication and routing before forwarding 
 traffic to downstream microservices. Individual services also expose their own local Swagger specs for isolated 

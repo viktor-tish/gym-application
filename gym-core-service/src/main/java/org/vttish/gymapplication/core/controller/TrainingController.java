@@ -6,10 +6,10 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,6 +19,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.vttish.gymapplication.core.dto.training.CreateTrainingRequestDto;
 import org.vttish.gymapplication.core.dto.training.TrainingDetailsResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingTypeResponseDto;
+import org.vttish.gymapplication.core.dto.training.UpdateTrainingRequestDto;
 import org.vttish.gymapplication.core.exception.ForbiddenException;
 import org.vttish.gymapplication.core.facade.GymFacade;
 import org.vttish.gymapplication.core.security.model.Role;
@@ -72,6 +73,19 @@ public class TrainingController {
       @Parameter(hidden = true) UserPrincipal userPrincipal
   ) {
     return ResponseEntity.ok(gymFacade.getDetails(id, userPrincipal.username()));
+  }
+
+  @PatchMapping("/{id}")
+  @PreAuthorize("""
+      hasAnyRole('TRAINEE', 'TRAINER')
+      and hasAuthority('SCOPE_gym:write')
+      """)
+  public ResponseEntity<TrainingDetailsResponseDto> update(
+      @PathVariable("id") UUID id,
+      UpdateTrainingRequestDto request,
+      @Parameter(hidden = true) UserPrincipal userPrincipal
+  ) {
+    return ResponseEntity.ok(gymFacade.updateTraining(id, request, userPrincipal.username()));
   }
 
   @GetMapping("/types")
