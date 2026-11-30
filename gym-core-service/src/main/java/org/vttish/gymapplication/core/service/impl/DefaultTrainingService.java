@@ -15,6 +15,7 @@ import org.vttish.gymapplication.core.dto.training.TraineeTrainingItemResponseDt
 import org.vttish.gymapplication.core.dto.training.TrainerTrainingItemResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingDetailsResponseDto;
 import org.vttish.gymapplication.core.dto.training.TrainingTypeResponseDto;
+import org.vttish.gymapplication.core.dto.training.UpdateTrainingRequestDto;
 import org.vttish.gymapplication.core.entity.Trainee;
 import org.vttish.gymapplication.core.entity.Trainer;
 import org.vttish.gymapplication.core.entity.Training;
@@ -76,17 +77,26 @@ public class DefaultTrainingService implements TrainingService {
 
   @Override
   public TrainingDetailsResponseDto getDetails(UUID id, String username) {
-    Training training = trainingRepository.findById(id).orElseThrow(
-        () -> new ResourceNotFoundException("Training not found with id: " + id)
-    );
+    Training training = getEntity(id);
 
-    Trainer trainer = training.getTrainer();
-    Trainee trainee = training.getTrainee();
+    checkOwnership(training, username);
 
-    if (!Objects.equals(trainer.getUser().getUsername(), username)
-        && !Objects.equals(trainee.getUser().getUsername(), username)
-    ) {
-      throw new ResourceNotFoundException("Training not found with id: " + id);
+    return trainingMapper.toTrainingDetailsResponseDto(training);
+  }
+
+  @Override
+  @Transactional
+  public TrainingDetailsResponseDto update(
+      UUID id,
+      UpdateTrainingRequestDto request,
+      String username
+  ) {
+    Training training = getEntity(id);
+
+    checkOwnership(training, username);
+
+    if (request.name() != null && !request.name().isBlank()) {
+      training.setName(request.name());
     }
 
     return trainingMapper.toTrainingDetailsResponseDto(training);
@@ -95,8 +105,7 @@ public class DefaultTrainingService implements TrainingService {
   @Override
   @Transactional
   public void delete(UUID id, String trainerUsername) {
-    Training training = trainingRepository.findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Training not found with id: " + id));
+    Training training = getEntity(id);
 
     Trainer trainer = training.getTrainer();
 
@@ -145,5 +154,21 @@ public class DefaultTrainingService implements TrainingService {
     return trainingTypeRepository.findAll().stream()
         .map(trainingTypeMapper::toTrainingTypeResponseDto)
         .toList();
+  }
+
+  private Training getEntity(UUID id) {
+    return trainingRepository.findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Training not found with id: " + id));
+  }
+
+  private void checkOwnership(Training training, String username) {
+    Trainer trainer = training.getTrainer();
+    Trainee trainee = training.getTrainee();
+
+    if (!Objects.equals(trainer.getUser().getUsername(), username)
+        && !Objects.equals(trainee.getUser().getUsername(), username)
+    ) {
+      throw new ResourceNotFoundException("Training not found with id: " + training.getId());
+    }
   }
 }
