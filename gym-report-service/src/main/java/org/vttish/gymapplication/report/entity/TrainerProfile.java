@@ -1,89 +1,105 @@
 package org.vttish.gymapplication.report.entity;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "trainer_profiles")
+@Document(collection = "trainer_profiles")
+@CompoundIndexes({
+    @CompoundIndex(name = "trainer_first_last_name_idx", def = "{'firstName': 1, 'lastName': 1}")
+})
+@NoArgsConstructor
 @Getter
-public class TrainerProfile extends BaseEntity {
+public class TrainerProfile {
 
-  @Column(nullable = false, unique = true, updatable = false)
+  @Id
+  private String id;
+
+  @Indexed(unique = true)
   private String username;
 
-  @Column(nullable = false)
+  @Version
+  private Integer version;
+
   private String firstName;
 
-  @Column(nullable = false)
   private String lastName;
 
-  @Column(nullable = false)
-  private boolean isActive;
+  private Boolean status;
 
-  @OneToMany(mappedBy = "trainerProfile", cascade = CascadeType.ALL,
-      orphanRemoval = true, fetch = FetchType.LAZY)
-  private Set<MonthlyWorkload> workloads = new HashSet<>();
+  private List<YearWorkload> years = new ArrayList<>();
 
-  protected TrainerProfile() {
-  }
-
-  public TrainerProfile(String username, String firstName, String lastName, boolean isActive) {
+  public TrainerProfile(String username, String firstName, String lastName, Boolean status) {
     this.username = username;
     this.firstName = firstName;
     this.lastName = lastName;
-    this.isActive = isActive;
+    this.status = status;
   }
 
-  public Set<MonthlyWorkload> getWorkloads() {
-    return Collections.unmodifiableSet(workloads);
+  public List<YearWorkload> getYears() {
+    return years != null ? years : Collections.emptyList();
   }
 
-  public void syncProfile(String firstName, String lastName, boolean isActive) {
+  public Boolean isActive() {
+    return status != null && status;
+  }
+
+  public void syncProfile(String firstName, String lastName, Boolean status) {
     this.firstName = firstName;
     this.lastName = lastName;
-    this.isActive = isActive;
+    this.status = status;
   }
 
   public void recordTraining(LocalDate date, int duration) {
-    findMonthlyWorkload(date).orElseGet(() -> createMonthlyWorkload(date)).recordTraining(duration);
+    YearWorkload yearWorkload = findOrCreateYear(date.getYear());
+    MonthlyWorkload monthlyWorkload = yearWorkload.findOrCreateMonth(date.getMonthValue());
+
+    monthlyWorkload.addDuration(duration);
   }
 
   public void cancelTraining(LocalDate date, int duration) {
-    findMonthlyWorkload(date).ifPresent(
-        workload -> {
-          workload.cancelTraining(duration);
+    findYear(date.getYear()).ifPresent(yearWorkload -> {
+      yearWorkload.findMonth(date.getMonthValue()).ifPresent(monthlyWorkload -> {
+        monthlyWorkload.subtractDuration(duration);
 
-          if (workload.isEmpty()) {
-            removeMonthlyWorkload(workload);
-          }
-        });
+        if (monthlyWorkload.isEmpty()) {
+          yearWorkload.removeMonth(monthlyWorkload);
+        }
+
+      });
+
+      if (yearWorkload.isEmpty()) {
+        years.remove(yearWorkload);
+      }
+    });
   }
 
-  private Optional<MonthlyWorkload> findMonthlyWorkload(LocalDate date) {
-    return workloads.stream()
-        .filter(w -> w.matches(date.getYear(), date.getMonth()))
+  public Optional<YearWorkload> findYear(int year) {
+    return getYears().stream()
+        .filter(y -> y.getYear() == year)
         .findFirst();
   }
 
-  private MonthlyWorkload createMonthlyWorkload(LocalDate date) {
-    MonthlyWorkload created = new MonthlyWorkload(this, date.getYear(), date.getMonth(), 0);
-    workloads.add(created);
+  private YearWorkload findOrCreateYear(int year) {
+    return findYear(year).orElseGet(() -> {
+      YearWorkload created = new YearWorkload(year);
 
-    return created;
-  }
+      if (years == null) {
+        years = new ArrayList<>();
+      }
 
-  private void removeMonthlyWorkload(MonthlyWorkload workload) {
-    workloads.remove(workload);
-    workload.detachTrainerProfile();
+      years.add(created);
+      return created;
+    });
   }
 }

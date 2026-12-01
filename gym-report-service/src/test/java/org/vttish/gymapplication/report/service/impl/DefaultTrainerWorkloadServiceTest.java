@@ -55,16 +55,16 @@ class DefaultTrainerWorkloadServiceTest {
     );
 
     TrainerProfile existingProfile = mock(TrainerProfile.class);
-    when(trainerProfileRepository.findAndLockByUsername(username))
+    when(trainerProfileRepository.findByUsername(username))
         .thenReturn(Optional.of(existingProfile));
 
     trainerWorkloadService.updateWorkload(request);
 
-    verify(trainerProfileRepository).findAndLockByUsername(username);
-    verify(trainerProfileRepository, never()).save(any());
+    verify(trainerProfileRepository).findByUsername(username);
     verify(existingProfile).syncProfile("firstName", "lastName", true);
     verify(existingProfile).recordTraining(trainingDate, duration);
     verify(existingProfile, never()).cancelTraining(any(), anyInt());
+    verify(trainerProfileRepository).save(existingProfile);
   }
 
   @Test
@@ -78,16 +78,16 @@ class DefaultTrainerWorkloadServiceTest {
     );
 
     TrainerProfile existingProfile = mock(TrainerProfile.class);
-    when(trainerProfileRepository.findAndLockByUsername(username))
+    when(trainerProfileRepository.findByUsername(username))
         .thenReturn(Optional.of(existingProfile));
 
     trainerWorkloadService.updateWorkload(request);
 
-    verify(trainerProfileRepository).findAndLockByUsername(username);
-    verify(trainerProfileRepository, never()).save(any());
+    verify(trainerProfileRepository).findByUsername(username);
     verify(existingProfile).syncProfile("firstName", "lastName", false);
     verify(existingProfile).cancelTraining(trainingDate, duration);
     verify(existingProfile, never()).recordTraining(any(), anyInt());
+    verify(trainerProfileRepository).save(existingProfile);
   }
 
   @Test
@@ -100,22 +100,18 @@ class DefaultTrainerWorkloadServiceTest {
         username, "firstName", "lastName", true, trainingDate, duration, ActionType.ADD
     );
 
-    when(trainerProfileRepository.findAndLockByUsername(username))
+    when(trainerProfileRepository.findByUsername(username))
         .thenReturn(Optional.empty());
-
-    TrainerProfile savedProfile = mock(TrainerProfile.class);
-    when(trainerProfileRepository.save(any(TrainerProfile.class)))
-        .thenReturn(savedProfile);
 
     trainerWorkloadService.updateWorkload(request);
 
-    verify(trainerProfileRepository).findAndLockByUsername(username);
+    verify(trainerProfileRepository).findByUsername(username);
     verify(trainerProfileRepository).save(trainerProfileCaptor.capture());
 
     TrainerProfile capturedProfile = trainerProfileCaptor.getValue();
     assertNotNull(capturedProfile);
-
-    verify(savedProfile).recordTraining(trainingDate, duration);
+    assertEquals(username, capturedProfile.getUsername());
+    assertEquals(1, capturedProfile.getYears().size());
   }
 
   @Test
@@ -126,7 +122,7 @@ class DefaultTrainerWorkloadServiceTest {
         username, "firstName", "lastName", true, Collections.emptyList()
     );
 
-    when(trainerProfileRepository.findWithWorkloadsByUsername(username))
+    when(trainerProfileRepository.findByUsername(username))
         .thenReturn(Optional.of(profile));
     when(trainerWorkloadMapper.toTrainerWorkloadResponseDto(profile))
         .thenReturn(expectedResponse);
@@ -138,14 +134,14 @@ class DefaultTrainerWorkloadServiceTest {
     assertEquals("firstName", actualResponse.firstName());
     assertEquals("lastName", actualResponse.lastName());
 
-    verify(trainerProfileRepository).findWithWorkloadsByUsername(username);
+    verify(trainerProfileRepository).findByUsername(username);
     verify(trainerWorkloadMapper).toTrainerWorkloadResponseDto(profile);
   }
 
   @Test
   void shouldThrowResourceNotFoundException_whenProfileNotFound() {
     String username = "firstName.lastName";
-    when(trainerProfileRepository.findWithWorkloadsByUsername(username))
+    when(trainerProfileRepository.findByUsername(username))
         .thenReturn(Optional.empty());
 
     assertThrows(
@@ -153,7 +149,7 @@ class DefaultTrainerWorkloadServiceTest {
         () -> trainerWorkloadService.getWorkload(username)
     );
 
-    verify(trainerProfileRepository).findWithWorkloadsByUsername(username);
+    verify(trainerProfileRepository).findByUsername(username);
     verifyNoInteractions(trainerWorkloadMapper);
   }
 }
