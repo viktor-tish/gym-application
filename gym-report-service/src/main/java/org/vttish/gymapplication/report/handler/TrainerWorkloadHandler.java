@@ -1,7 +1,7 @@
 package org.vttish.gymapplication.report.handler;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.vttish.gymapplication.report.dto.TrainerWorkloadResponseDto;
@@ -15,7 +15,7 @@ public class TrainerWorkloadHandler {
   private final TrainerWorkloadService trainerWorkloadService;
 
   @Retryable(
-      includes = DataIntegrityViolationException.class,
+      includes = OptimisticLockingFailureException.class,
       maxRetries = 2
   )
   public void handleUpdateWorkload(UpdateTrainerWorkloadRequestDto request) {
