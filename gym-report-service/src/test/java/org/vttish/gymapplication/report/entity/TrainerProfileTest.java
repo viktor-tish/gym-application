@@ -34,9 +34,13 @@ class TrainerProfileTest {
 
     trainerProfile.recordTraining(date, 60);
 
-    assertEquals(1, trainerProfile.getWorkloads().size());
-    MonthlyWorkload workload = trainerProfile.getWorkloads().iterator().next();
-    assertEquals(60, workload.getTrainingSummaryDuration());
+    assertEquals(1, trainerProfile.getYears().size());
+    YearWorkload yearWorkload = trainerProfile.getYears().get(0);
+    assertEquals(2026, yearWorkload.getYear());
+    assertEquals(1, yearWorkload.getMonths().size());
+    MonthlyWorkload workload = yearWorkload.getMonths().get(0);
+    assertEquals(6, workload.getMonth());
+    assertEquals(60, workload.getTrainingsSummaryDuration());
   }
 
   @Test
@@ -47,9 +51,11 @@ class TrainerProfileTest {
     trainerProfile.recordTraining(date1, 45);
     trainerProfile.recordTraining(date2, 30);
 
-    assertEquals(1, trainerProfile.getWorkloads().size());
-    MonthlyWorkload workload = trainerProfile.getWorkloads().iterator().next();
-    assertEquals(75, workload.getTrainingSummaryDuration());
+    assertEquals(1, trainerProfile.getYears().size());
+    YearWorkload yearWorkload = trainerProfile.getYears().get(0);
+    assertEquals(1, yearWorkload.getMonths().size());
+    MonthlyWorkload workload = yearWorkload.getMonths().get(0);
+    assertEquals(75, workload.getTrainingsSummaryDuration());
   }
 
   @Test
@@ -59,9 +65,11 @@ class TrainerProfileTest {
 
     trainerProfile.cancelTraining(date, 30);
 
-    assertEquals(1, trainerProfile.getWorkloads().size());
-    MonthlyWorkload workload = trainerProfile.getWorkloads().iterator().next();
-    assertEquals(60, workload.getTrainingSummaryDuration());
+    assertEquals(1, trainerProfile.getYears().size());
+    YearWorkload yearWorkload = trainerProfile.getYears().get(0);
+    assertEquals(1, yearWorkload.getMonths().size());
+    MonthlyWorkload workload = yearWorkload.getMonths().get(0);
+    assertEquals(60, workload.getTrainingsSummaryDuration());
   }
 
   @Test
@@ -71,7 +79,7 @@ class TrainerProfileTest {
 
     trainerProfile.cancelTraining(date, 60);
 
-    assertTrue(trainerProfile.getWorkloads().isEmpty());
+    assertTrue(trainerProfile.getYears().isEmpty());
   }
 
   @Test
@@ -80,6 +88,6 @@ class TrainerProfileTest {
 
     trainerProfile.cancelTraining(date, 30);
 
-    assertTrue(trainerProfile.getWorkloads().isEmpty());
+    assertTrue(trainerProfile.getYears().isEmpty());
   }
 }
